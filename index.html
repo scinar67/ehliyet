@@ -1530,7 +1530,7 @@ function startExam(){
     const all=Q.map((q,i)=>i).filter(i=>Q[i].d===d);
     const isSg=i=>!Q[i].an&&(Q[i].s||String(Q[i].o[0])[0]==='#');
     const an=bySeen(all.filter(i=>Q[i].an)).slice(0,{T:3,I:1}[d]||0);
-    const sg=bySeen(all.filter(isSg)).slice(0,d==='T'?6:0);
+    const sg=bySeen(all.filter(isSg)).slice(0,d==='T'?3:0);
     const rest=bySeen(all.filter(i=>!Q[i].an&&!isSg(i))).slice(0,PLAN[d]-an.length-sg.length);
     ids=ids.concat(shuf(an.concat(sg,rest)));
   }
