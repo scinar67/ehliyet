@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b4ea2">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,7 +28,8 @@ button:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
 </head>
 <body>
 <style>
-header{background:var(--blue);color:#fff}
+header{background:var(--blue);color:#fff;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#res,#progv{padding-bottom:env(safe-area-inset-bottom)}
 header .wrap{display:flex;align-items:center;gap:14px;padding-block:14px}
 header h1{font-size:28px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header h1 small{overflow:hidden;text-overflow:ellipsis}@media(max-width:420px){header .wrap{gap:10px}.timer{font-size:19px;padding:5px 9px}.home-btn{padding:8px 10px}}
 .logo{flex:none;width:52px;height:52px}.logo img{width:100%;height:100%;display:block}
@@ -160,7 +161,7 @@ body{background:var(--blue)}#progv,#quiz,#res{background:var(--bg)}
 #quiz .qtext{font-size:17px;line-height:1.35;margin:0 0 10px}#quiz .opts{gap:7px}
 #quiz .opt{padding:9px 12px;min-height:44px;font-size:15px;gap:10px;line-height:1.35}#quiz .opt b{width:24px;height:24px;font-size:13px}#quiz .opt .osg svg{width:48px}
 #quiz .exp{margin-top:8px;padding:8px 12px;font-size:14px;line-height:1.4}#quiz .exp .osg svg{width:34px}#quiz .why{font-size:13.5px;margin-top:3px}
-.qnav{display:flex;gap:8px;margin-top:auto;padding:10px 0 calc(10px + env(safe-area-inset-bottom));position:sticky;bottom:0;background:var(--bg)}
+.qnav{display:flex;gap:8px;margin-top:14px;padding:8px 0 calc(16px + env(safe-area-inset-bottom));position:sticky;bottom:0;background:var(--bg)}
 .qnav .btn{min-height:46px;padding:8px 10px;font-size:15px;flex:1}.qnav .btn:disabled{opacity:.4}.qnav .fin{flex:0 0 auto;padding:8px 14px}
 body.inq header .wrap{padding-block:8px}body.inq .logo{width:38px;height:38px}body.inq header h1{font-size:22px}body.inq header h1 small{display:none}
 .sum{margin:6px 0 22px;padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.sum h3{font-size:24px;margin-bottom:6px}.sum h4{font:700 18px "Barlow Condensed",sans-serif;margin:16px 0 8px}.sum>p{margin:0}
