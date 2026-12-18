@@ -139,6 +139,7 @@ body{background:var(--blue)}#progv,#quiz,#res{background:var(--bg)}
 .opt.sel{border-color:var(--blue);background:var(--sel)}
 .opt.ok{border-color:var(--ok)}.opt.ok b{background:var(--ok);color:#fff;border-color:var(--ok)}
 .opt.no{border-color:var(--bad)}.opt.no b{background:var(--bad);color:#fff;border-color:var(--bad)}
+.exp.ok{background:light-dark(#e6f6ee,#123a29)}.exp.no{background:light-dark(#fdecea,#3a1614)}.exp .dc{margin:6px 0;font-size:16px}.exp .dc .osg svg{width:48px}.exp .why{font-size:15px}
 .exp{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--blue2);font-size:15px}
 .nav{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
 .btn{flex:1;min-height:48px;padding:10px 16px;border-radius:12px;border:2px solid var(--blue);color:light-dark(#0b4ea2,#9cc2ff);font-weight:600}
@@ -147,6 +148,7 @@ body{background:var(--blue)}#progv,#quiz,#res{background:var(--bg)}
 .pad{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin-top:22px}
 .pad button{min-height:36px;border-radius:8px;border:1px solid var(--line);font-size:13px;font-weight:600}
 .pad .a{background:var(--blue);color:#fff;border-color:var(--blue)}
+.pad .pg{background:var(--ok);border-color:var(--ok)}.pad .pr{background:var(--bad);border-color:var(--bad)}
 .pad .c{outline:2px solid #f2b705;outline-offset:1px}
 @media(max-width:480px){.pad{grid-template-columns:repeat(8,minmax(0,1fr))}}
 .modal{position:fixed;inset:0;background:rgba(5,12,28,.6);display:grid;place-items:center;padding:16px;z-index:9}
@@ -1657,7 +1659,7 @@ function openRec(i){
 /* --- soru ekranı --- */
 function renderQuiz(){
   const it=S.items[S.idx],q=Q[it.i],k=S.idx,n=S.items.length,a=S.ans[k];
-  const study=S.mode==='study',shown=study&&a!=null;
+  const study=S.mode==='study',shown=a!=null;
   const answered=Object.keys(S.ans).length;
   let opts=it.o.map((oi,p)=>{
     let c='opt';
@@ -1670,14 +1672,14 @@ function renderQuiz(){
   ${q.s?`<div class="qsign">${SG[q.s]}</div>`:''}${q.an?animBox(q):''}
   <p class="qtext">${esc(q.q)}</p>
   <div class="opts">${opts}</div>
-  ${shown?`<div class="exp"><b class="${it.o[a]===q.a?'g':'r'}">${it.o[a]===q.a?'Doğru.':'Yanlış. Doğru cevap: '+L[it.o.indexOf(q.a)]}</b> ${esc(q.e)}</div>`:''}
+  ${shown?(it.o[a]===q.a?`<div class="exp ok"><b class="g">✓ Doğru!</b> ${esc(q.e)}</div>`:`<div class="exp no"><b class="r">✗ Yanlış.</b><div class="dc">Doğru cevap: <b>${L[it.o.indexOf(q.a)]})</b> ${OT(q.o[q.a])}</div><div class="why"><b>Neden:</b> ${esc(q.e)}</div></div>`):''}
   <div class="nav">
     <button class="btn" id="prev"${k===0?' disabled style="opacity:.4"':''}>Önceki</button>
     ${k<n-1?'<button class="btn pri" id="next">Sonraki</button>':'<button class="btn pri" id="end">Bitir</button>'}
     <button class="btn fin" id="end2">${S.mode==='exam'?'Sınavı bitir':'Çalışmayı bitir ve kaydet'}</button>
   </div>`;
   if(S.mode==='exam'){
-    h+=`<div class="pad">${S.items.map((x,j)=>`<button data-j="${j}" class="${S.ans[j]!=null?'a':''}${j===k?' c':''}" aria-label="Soru ${j+1}">${j+1}</button>`).join('')}</div>`;
+    h+=`<div class="pad">${S.items.map((x,j)=>`<button data-j="${j}" class="${S.ans[j]!=null?(x.o[S.ans[j]]===Q[x.i].a?'a pg':'a pr'):''}${j===k?' c':''}" aria-label="Soru ${j+1}">${j+1}</button>`).join('')}</div>`;
   }
   if(S.confirm){const left=n-answered;h+=`<div class="modal"><div><h3>Sınav bitirilsin mi?</h3><p>${left?left+' soru boş. Boş sorular yanlış sayılır.':'Tüm soruları cevapladın.'}</p><div class="nav"><button class="btn" id="cNo">Devam et</button><button class="btn pri" id="cYes">Bitir</button></div></div></div>`}
   $('qbox').innerHTML=h;
@@ -1751,7 +1753,7 @@ $('bkReset').addEventListener('click',()=>{if(!resetArm){resetArm=true;$('bkRese
 $('lessons').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b&&!b.disabled)startLesson(b.dataset.l)});
 $('qbox').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.p!=null){if(S.mode==='study'&&S.ans[S.idx]!=null)return;S.ans[S.idx]=+t.dataset.p;render();return}
+  if(t.dataset.p!=null){if(S.ans[S.idx]!=null)return;S.ans[S.idx]=+t.dataset.p;render();return}
   if(t.dataset.j!=null){S.idx=+t.dataset.j;render();window.scrollTo(0,0);return}
   const id=t.id;
   if(id==='replay'){const c=$('scn');if(c)c.innerHTML=scene(Q[S.items[S.idx].i].an);return}
@@ -1772,7 +1774,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'&&S.idx<S.items.length-1){S.idx++;render()}
   if(e.key==='ArrowLeft'&&S.idx>0){S.idx--;render()}
   const p='abcd'.indexOf(e.key.toLowerCase());
-  if(p>=0&&!(S.mode==='study'&&S.ans[S.idx]!=null)){S.ans[S.idx]=p;render()}
+  if(p>=0&&S.ans[S.idx]==null){S.ans[S.idx]=p;render()}
 });
 addEventListener('claude:export',e=>e.detail.setRows('#qbox',Q.map((q,i)=>({'Ders':D[q.d],'Soru':q.q,'A':q.o[0],'B':q.o[1],'C':q.o[2],'D':q.o[3],'Doğru cevap':L[q.a],'Açıklama':q.e}))));
 
