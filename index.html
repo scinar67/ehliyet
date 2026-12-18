@@ -1598,7 +1598,7 @@ function renderHome(){
   $('lessons').innerHTML=Object.keys(D).map(d=>`<button class="tile" data-l="${d}"><strong>${D[d]}</strong><span>${cnt(d)} soru</span></button>`).join('')+
     `<button class="tile" data-l="W"${w?'':' disabled style="opacity:.5"'}><strong>Yanlışlarım</strong><span>${w?w+' soruyu tekrar çöz':'Henüz yanlış yok'}</span></button>`;
   const seen=store.get('ehl_seen',{});const fresh=Q.filter((q,i)=>!seen[i]).length;
-  $('pool').textContent=`Havuzda ${Q.length} soru var. Denemelerde hiç görmediğin ${fresh} soru öncelikli gelir; hepsini gördükçe en az karşılaştıkların seçilir.`;
+  $('pool').textContent=`Havuzda ${Q.length} soru var. Denemelerde önce görmediğin sorular gelir, böylece aynı sorular tekrar etmez.`;
   renderProg();
 }
 
