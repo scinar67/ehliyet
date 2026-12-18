@@ -151,6 +151,22 @@ body{background:var(--blue)}#progv,#quiz,#res{background:var(--bg)}
 .pad .pg{background:var(--ok);border-color:var(--ok)}.pad .pr{background:var(--bad);border-color:var(--bad)}
 .pad .c{outline:2px solid #f2b705;outline-offset:1px}
 @media(max-width:480px){.pad{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.qn{font-weight:600;color:var(--ink)}.qn i{font-style:normal;font-weight:400;color:var(--mute)}
+.cnt{display:flex;gap:5px;flex:none}.cnt b,.cnt button{font-size:13px;font-weight:700;padding:3px 8px;border-radius:999px;min-height:28px;display:inline-flex;align-items:center}
+.cg{background:light-dark(#e6f6ee,#123a29);color:var(--ok)}.cr{background:light-dark(#fdecea,#3a1614);color:var(--bad)}.cb{border:1px solid var(--line)!important;color:var(--ink)}.cb:disabled{opacity:.5}
+#quiz{padding:8px 0 0}#quiz .wrap{display:flex;flex-direction:column;min-height:calc(100svh - var(--hh,70px))}
+#quiz .qtop{margin-bottom:6px;font-size:13px}#quiz .bar{height:4px;margin-bottom:10px}
+#quiz .qsign{margin:0 0 8px}#quiz .qsign svg{width:80px}#quiz .anim{margin-bottom:8px}#quiz .anim svg{max-height:27svh}#quiz .anim button{min-height:34px;padding:5px 12px;font-size:14px}
+#quiz .qtext{font-size:17px;line-height:1.35;margin:0 0 10px}#quiz .opts{gap:7px}
+#quiz .opt{padding:9px 12px;min-height:44px;font-size:15px;gap:10px;line-height:1.35}#quiz .opt b{width:24px;height:24px;font-size:13px}#quiz .opt .osg svg{width:48px}
+#quiz .exp{margin-top:8px;padding:8px 12px;font-size:14px;line-height:1.4}#quiz .exp .osg svg{width:34px}#quiz .why{font-size:13.5px;margin-top:3px}
+.qnav{display:flex;gap:8px;margin-top:auto;padding:10px 0 calc(10px + env(safe-area-inset-bottom));position:sticky;bottom:0;background:var(--bg)}
+.qnav .btn{min-height:46px;padding:8px 10px;font-size:15px;flex:1}.qnav .btn:disabled{opacity:.4}.qnav .fin{flex:0 0 auto;padding:8px 14px}
+body.inq header .wrap{padding-block:8px}body.inq .logo{width:38px;height:38px}body.inq header h1{font-size:22px}body.inq header h1 small{display:none}
+.sum{margin:6px 0 22px;padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.sum h3{font-size:24px;margin-bottom:6px}.sum h4{font:700 18px "Barlow Condensed",sans-serif;margin:16px 0 8px}.sum>p{margin:0}
+.wk{padding:10px 0;border-top:1px solid var(--line)}.wkh{display:flex;justify-content:space-between;gap:10px;font-size:15px}.wkh span{color:var(--mute);font-size:14px;flex:none}
+.wk i{display:block;height:8px;border-radius:4px;background:light-dark(#fdecea,#3a1614);overflow:hidden;margin:6px 0}.wk i u{display:block;height:100%;background:var(--bad)}.wk p{margin:0;font-size:14px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:light-dark(#e6f6ee,#123a29);color:var(--ok);font-weight:600;font-size:14px;padding:5px 10px;border-radius:999px}
 .modal{position:fixed;inset:0;background:rgba(5,12,28,.6);display:grid;place-items:center;padding:16px;z-index:9}
 .modal div{background:var(--bg);border-radius:16px;padding:20px;max-width:380px;width:100%}
 .modal h3{font-size:24px;margin-bottom:8px}
@@ -1541,8 +1557,8 @@ function startExam(){
   S={view:'quiz',mode:'exam',items:makeItems(ids),ans:{},idx:0,start:Date.now(),end:Date.now()+45*60000};
   render();
 }
-function startLesson(d){
-  const ids=d==='W'?store.get('ehl_wrong',[]).filter(i=>Q[i]):shuf(Q.map((q,i)=>i).filter(i=>Q[i].d===d));
+function startLesson(d,custom){
+  const ids=custom?custom.filter(i=>Q[i]):d==='W'?store.get('ehl_wrong',[]).filter(i=>Q[i]):shuf(Q.map((q,i)=>i).filter(i=>Q[i].d===d));
   if(!ids.length)return;
   S={view:'quiz',mode:'study',lesson:d,items:makeItems(shuf(ids)),ans:{},idx:0,start:Date.now()};
   render();
@@ -1658,31 +1674,123 @@ function openRec(i){
 
 /* --- soru ekranı --- */
 function renderQuiz(){
-  const it=S.items[S.idx],q=Q[it.i],k=S.idx,n=S.items.length,a=S.ans[k];
-  const study=S.mode==='study',shown=a!=null;
-  const answered=Object.keys(S.ans).length;
-  let opts=it.o.map((oi,p)=>{
+  const it=S.items[S.idx],q=Q[it.i],k=S.idx,n=S.items.length,a=S.ans[k],shown=a!=null;
+  let ok=0,no=0;S.items.forEach((x,j)=>{const v=S.ans[j];if(v!=null){if(x.o[v]===Q[x.i].a)ok++;else no++}});
+  const bos=n-ok-no,otherBlank=bos-(shown?0:1);
+  const opts=it.o.map((oi,p)=>{
     let c='opt';
     if(shown){if(oi===q.a)c+=' ok';else if(p===a)c+=' no'}
-    else if(p===a)c+=' sel';
     return `<button class="${c}" data-p="${p}"${shown?' disabled':''}><b>${L[p]}</b><span>${OT(q.o[oi])}</span></button>`;
   }).join('');
-  let h=`<div class="qtop"><span class="tag">${D[q.d]}${q.an?' · animasyonlu':''}</span><span>Soru ${k+1} / ${n} · ${answered} cevaplandı</span></div>
+  const fb=shown?(it.o[a]===q.a?`<div class="exp ok"><b class="g">✓ Doğru!</b> ${esc(q.e)}</div>`:`<div class="exp no"><b class="r">✗ Yanlış.</b> Doğru cevap: <b>${L[it.o.indexOf(q.a)]})</b> ${OT(q.o[q.a])}<div class="why"><b>Neden:</b> ${esc(q.e)}</div></div>`):'';
+  const last=k===n-1;
+  const main=!last?`<button class="btn pri" id="next">${shown?'Sonraki ›':'Boş geç ›'}</button>`:(otherBlank>0?`<button class="btn pri" id="toblank">Boşlara dön (${otherBlank})</button>`:`<button class="btn pri" id="end2">${S.mode==='exam'?'Sınavı bitir':'Bitir ve kaydet'}</button>`);
+  let h=`<div class="qtop"><span class="qn">Soru ${k+1}/${n} <i>· ${D[q.d]}${q.an?' · animasyonlu':''}</i></span>
+  <span class="cnt"><b class="cg" title="Doğru">✓ ${ok}</b><b class="cr" title="Yanlış">✗ ${no}</b><button id="toblank2" class="cb" title="Boş soruya git"${bos?'':' disabled'}>○ ${bos}</button></span></div>
   <div class="bar"><i style="width:${(k+1)/n*100}%"></i></div>
   ${q.s?`<div class="qsign">${SG[q.s]}</div>`:''}${q.an?animBox(q):''}
   <p class="qtext">${esc(q.q)}</p>
-  <div class="opts">${opts}</div>
-  ${shown?(it.o[a]===q.a?`<div class="exp ok"><b class="g">✓ Doğru!</b> ${esc(q.e)}</div>`:`<div class="exp no"><b class="r">✗ Yanlış.</b><div class="dc">Doğru cevap: <b>${L[it.o.indexOf(q.a)]})</b> ${OT(q.o[q.a])}</div><div class="why"><b>Neden:</b> ${esc(q.e)}</div></div>`):''}
-  <div class="nav">
-    <button class="btn" id="prev"${k===0?' disabled style="opacity:.4"':''}>Önceki</button>
-    ${k<n-1?'<button class="btn pri" id="next">Sonraki</button>':'<button class="btn pri" id="end">Bitir</button>'}
-    <button class="btn fin" id="end2">${S.mode==='exam'?'Sınavı bitir':'Çalışmayı bitir ve kaydet'}</button>
-  </div>`;
-  if(S.mode==='exam'){
-    h+=`<div class="pad">${S.items.map((x,j)=>`<button data-j="${j}" class="${S.ans[j]!=null?(x.o[S.ans[j]]===Q[x.i].a?'a pg':'a pr'):''}${j===k?' c':''}" aria-label="Soru ${j+1}">${j+1}</button>`).join('')}</div>`;
-  }
-  if(S.confirm){const left=n-answered;h+=`<div class="modal"><div><h3>Sınav bitirilsin mi?</h3><p>${left?left+' soru boş. Boş sorular yanlış sayılır.':'Tüm soruları cevapladın.'}</p><div class="nav"><button class="btn" id="cNo">Devam et</button><button class="btn pri" id="cYes">Bitir</button></div></div></div>`}
+  <div class="opts">${opts}</div>${fb}
+  <div class="qnav"><button class="btn" id="prev"${k===0?' disabled':''}>‹ Önceki</button>${main}${(!last||otherBlank>0)?`<button class="btn fin" id="end2">Bitir</button>`:''}</div>`;
+  if(S.confirm){h+=`<div class="modal"><div><h3>${S.mode==='exam'?'Sınav bitirilsin mi?':'Çalışma bitirilsin mi?'}</h3><p>${bos?`${bos} soru boş. ${S.mode==='exam'?'Boş sorular yanlış sayılır; süren bitmeden onlara dönebilirsin.':''}`:'Tüm soruları cevapladın.'}</p><div class="nav">${bos?'<button class="btn" id="cBlank">Boşlara dön</button>':'<button class="btn" id="cNo">Devam et</button>'}<button class="btn pri" id="cYes">Bitir</button></div></div></div>`}
   $('qbox').innerHTML=h;
+}
+function nextBlank(){const n=S.items.length;for(let s=1;s<=n;s++){const j=(S.idx+s)%n;if(S.ans[j]==null)return j}return -1}
+
+/* --- konu sınıflandırma ve öneriler --- */
+const TOPICS=[
+ ['T','Kavşak ve geçiş hakkı',/kavşak|geçiş (hakkı|üstünlüğü|önceliği)|yol ver|ana yol|tali yol|dönel|ambulans|itfaiye/],
+ ['T','Hız ve takip mesafesi',/hız|takip mesafesi|mesafe|fren|duruş/],
+ ['T','Geçme ve şerit kuralları',/geçme|geçmek|geçilen|şerit|sollama|kör nokta/],
+ ['T','Duraklama ve park',/park|durakla/],
+ ['T','Işık ve far kullanımı',/far|ışı|selektör|sinyal|flaşör|lamba/],
+ ['T','Belgeler, sınıflar ve cezalar',/belge|sınıf|ceza|sigorta|muayene|tescil|plaka|noter|yaş|itiraz/],
+ ['T','Kaza anında yapılacaklar',/kaza/],
+ ['T','Alkol, yorgunluk ve dikkat',/alkol|yorgun|uyku|telefon|ilaç|uyuşturucu|dikkat/],
+ ['T','Yol ve hava koşulları',/yağmur|sis|kar|buz|rüzgâr|rüzgar|gece|tünel|otoyol|hemzemin|demiryolu|viraj|yokuş|eğim/],
+ ['T','Yaya, bisiklet ve motosiklet',/yaya|bisiklet|motosiklet|çocuk|okul/],
+ ['T','Çevre bilinci',/çevre|egzoz|kirli|gürültü|geri dönüş|atık|emisyon|rölanti|klima|karbon/],
+ ['T','Tanımlar',/nedir|kimdir|“/],
+ ['I','Temel yaşam desteği',/kalp masajı|suni solunum|yaşam desteği|oed|defibril|bası|göğüs kemiği/],
+ ['I','Kanama ve şok',/kanama|turnike|şok|baskı noktası/],
+ ['I','Kırık, çıkık ve burkulma',/kırı|çıkık|burkul|atel|tespit/],
+ ['I','Yanık, donma ve sıcak çarpması',/yanık|don|sıcak|güneş|hipotermi|elektrik|yıldırım/],
+ ['I','Hava yolu tıkanması',/tıkan|heimlich|boğul|yabancı cisim/],
+ ['I','Zehirlenme, ısırma ve sokmalar',/zehir|ısır|sokma|kene|yılan|arı|akrep|karbonmonoksit/],
+ ['I','Bilinç ve pozisyonlar',/bilinç|bayıl|pozisyon|sara|nöbet|inme|kalp krizi|astım|diyabet|havale/],
+ ['I','Vücut yapısı',/damar|kemik|omur|akciğer|kalp|kan |kan$|alyuvar|akyuvar|diyafram|kafatası|kaburga|sinir|nabız|solunum sayısı|vücut ısısı/],
+ ['I','Olay yeri ve yaralı taşıma',/olay yeri|112|taşı|rentek|sedye|güvenliğ|ilk yardımcı/],
+ ['M','Motor ve yağlama',/motor|yağ|piston|silindir|supap|krank|kam mili|triger|turbo|segman|biyel|volan|karter/],
+ ['M','Soğutma sistemi',/soğutma|hararet|antifriz|radyatör|termostat|fan/],
+ ['M','Elektrik ve akü',/akü|elektrik|sigorta|alternatör|marş|bobin|buji|regülatör|korna/],
+ ['M','Fren ve güvenlik sistemleri',/fren|abs|esp|hava yastı|balata|kemer/],
+ ['M','Lastik ve süspansiyon',/lastik|amortisör|süspansiyon|rot|balans|bijon|kriko|stepne|yay/],
+ ['M','Güç aktarma ve vites',/debriyaj|vites|diferansiyel|kardan|aks|çekiş|şanzıman/],
+ ['M','Gösterge ve ikaz lambaları',/gösterge|ikaz|lamba/],
+ ['M','Yakıt ve egzoz',/yakıt|egzoz|duman|enjektör|filtre|lpg|dizel|oktan|katalitik|motorin|benzin/],
+ ['A','Öfke ve stres yönetimi',/öfke|stres|sinir|kavga|tahrik|hakaret|sakin/],
+ ['A','Korunmasız yol kullanıcılarına saygı',/yaya|engelli|yaşlı|çocuk|bisiklet|hayvan/],
+ ['A','Paylaşılan yol ve nezaket',/park|şerit|kuyruk|korna|müzik|sıra|yol ver|teşekkür|özür/]
+];
+const TIPS={
+ 'Trafik işaretleri (levhalar)':'Levhaları şekil ve renge göre ayırarak çalış: üçgen tehlike, kırmızı daire yasak, mavi daire mecburiyet, mavi kare bilgi.',
+ 'Animasyonlu durum soruları':'Sahneyi baştan izle; önce kimin sağdan geldiğine, levha ve ışığa, sonra yapılan hataya bak.',
+ 'Kavşak ve geçiş hakkı':'Öncelik sırasını ezberle: görevli → ışık → levha → kurallar. Kontrolsüz kavşakta sağdan gelene, dönel kavşakta içerdekine yol verilir.',
+ 'Hız ve takip mesafesi':'Hız sınırlarını (50/90/110/120) ve “hızın yarısı kadar metre” kuralını tekrar et.',
+ 'Geçme ve şerit kuralları':'Geçmenin yasak olduğu yerleri (tepe, viraj, kavşak, yaya ve hemzemin geçit, devamlı çizgi) tekrar et.',
+ 'Duraklama ve park':'Duraklama ile park farkını ve duraklamanın yasak olduğu yerleri gözden geçir.',
+ 'Işık ve far kullanımı':'Kısa/uzun far geçişini (150 m), sis farı ve selektör kullanımını tekrar et.',
+ 'Belgeler, sınıflar ve cezalar':'Ehliyet sınıflarını, yaş sınırlarını, 100 ceza puanı ve itiraz sürelerini tablo halinde çalış.',
+ 'Kaza anında yapılacaklar':'Kazada sırayı hatırla: güvenlik önlemi, 112, yaralıya dokunmadan yardım, tutanak.',
+ 'Alkol, yorgunluk ve dikkat':'Alkol sınırını (0,50 promil) ve dikkat dağıtan davranışları gözden geçir.',
+ 'Yol ve hava koşulları':'Yağmur, sis, buzlanma, tünel ve otoyol kurallarını tekrar et.',
+ 'Yaya, bisiklet ve motosiklet':'Yaya geçidi, okul taşıtı ve korunmasız yol kullanıcılarıyla ilgili kuralları tekrar et.',
+ 'Çevre bilinci':'Egzoz gazları, yakıt tasarrufu ve atık yönetimi konularına göz at.',
+ 'Tanımlar':'Kanundaki temel tanımları (karayolu, şerit, banket, taşıt türleri) gözden geçir.',
+ 'Temel yaşam desteği':'30 bası / 2 solunum, dakikada 100–120 bası, 5–6 cm derinlik değerlerini ezberle.',
+ 'Kanama ve şok':'Kanamada sıra: doğrudan baskı, yükseltme, baskı noktası, son çare turnike. Şokta bacaklar yükseltilir.',
+ 'Kırık, çıkık ve burkulma':'Kırıkta oynatma, eklemleri içine alarak tespit et; çıkık yerine oturtulmaz.',
+ 'Yanık, donma ve sıcak çarpması':'Yanıkta 20 dk serin su; buz, yağ, macun yok. Donan bölge ovulmaz.',
+ 'Hava yolu tıkanması':'Kısmi tıkanmada öksürt, tam tıkanmada Heimlich; bebekte 5 sırt vuruşu + 5 göğüs basısı.',
+ 'Zehirlenme, ısırma ve sokmalar':'Yakıcı madde içende kusturma yok; 114 zehir danışma hattını hatırla.',
+ 'Bilinç ve pozisyonlar':'Hangi durumda hangi pozisyon: derlenme, şok, yarı oturur. Sara nöbetinde ağız zorla açılmaz.',
+ 'Vücut yapısı':'Kalp, damarlar, solunum ve iskelet sisteminin temel bilgilerini tekrar et.',
+ 'Olay yeri ve yaralı taşıma':'Önce kendi güvenliğin; Koruma–Bildirme–Kurtarma sırası ve Rentek manevrası.',
+ 'Motor ve yağlama':'Dört zamanlı motorun sırası ve yağ kontrolünün nasıl yapıldığını tekrar et.',
+ 'Soğutma sistemi':'Hararette motoru durdur, radyatör kapağını sıcakken açma; termostat ve antifrizin görevi.',
+ 'Elektrik ve akü':'Akü, alternatör, sigorta ve takviye kablosu bağlama sırasını tekrar et.',
+ 'Fren ve güvenlik sistemleri':'ABS, ESP, hava yastığı ve fren arızası belirtilerini gözden geçir.',
+ 'Lastik ve süspansiyon':'Lastik basıncı (soğukken), 1,6 mm diş derinliği, rot-balans belirtileri.',
+ 'Güç aktarma ve vites':'Debriyaj, vites kutusu, diferansiyel ve kardan milinin görevlerini çalış.',
+ 'Gösterge ve ikaz lambaları':'Kırmızı lamba acil, sarı uyarı demektir; yağ, hararet ve şarj lambalarını tanı.',
+ 'Yakıt ve egzoz':'Egzoz dumanı renklerinin anlamını (siyah, mavi, beyaz) ve filtrelerin görevini tekrar et.',
+ 'Öfke ve stres yönetimi':'Tahrike kapılma, sakin kal, mesafeyi koru; trafikte doğru cevap genellikle en sabırlı davranıştır.',
+ 'Korunmasız yol kullanıcılarına saygı':'Yaya, yaşlı, engelli ve bisikletliye öncelik ve sabır gösteren şık genellikle doğrudur.',
+ 'Paylaşılan yol ve nezaket':'Ortak alanı başkasının hakkını gözeterek kullanmak (park, şerit, korna) trafik adabının özüdür.'
+};
+function topicOf(q){
+  if(q.an)return 'Animasyonlu durum soruları';
+  if(q.s||String(q.o[0])[0]==='#')return 'Trafik işaretleri (levhalar)';
+  const t=(q.q+' '+q.o[q.a]).toLocaleLowerCase('tr');
+  for(const[d,nm,re]of TOPICS)if(d===q.d&&re.test(t))return nm;
+  return D[q.d]+' (genel konular)';
+}
+function summaryHTML(){
+  const st={};let blank=0;const wrongIds=[];
+  S.items.forEach((x,j)=>{const q=Q[x.i],v=S.ans[j],ok=v!=null&&x.o[v]===q.a;if(v==null)blank++;if(!ok)wrongIds.push(x.i);
+    const tp=topicOf(q);st[tp]=st[tp]||{o:0,t:0,b:0,d:q.d};st[tp].t++;if(ok)st[tp].o++;if(v==null)st[tp].b++});
+  S.retry=wrongIds;
+  const list=Object.entries(st).map(([k,v])=>({k,...v,miss:v.t-v.o}));
+  const weak=list.filter(x=>x.miss>0).sort((a,b)=>b.miss-a.miss||a.o/a.t-b.o/b.t).slice(0,4);
+  const strong=list.filter(x=>x.miss===0&&x.t>=2).sort((a,b)=>b.t-a.t).slice(0,4);
+  const r=S.result,need=Math.max(0,35-r.ok);
+  let lead=r.score>=70?`Barajı geçtin. Kalıcı olması için aşağıdaki konuları bir kez daha tekrar et.`:`Barajı geçmek için ${need} doğru daha gerekiyordu. Puanını en hızlı yükseltecek konular aşağıda.`;
+  if(S.timeout)lead=`Süren doldu. `+lead;
+  if(blank>=5)lead+=` ${blank} soruyu boş bıraktın; yanlış cevabın puan kırmadığı bu sınavda hiçbir soruyu boş bırakma.`;
+  return `<section class="sum"><h3>Genel değerlendirme</h3><p>${lead}</p>
+  ${weak.length?`<h4>Daha çok çalışman gereken konular</h4>${weak.map(x=>`<div class="wk"><div class="wkh"><b>${esc(x.k)}</b><span>${x.o}/${x.t} doğru${x.b?` · ${x.b} boş`:''}</span></div><i><u style="width:${x.o/x.t*100}%"></u></i><p>${esc(TIPS[x.k]||'Bu dersin konularını Yanlışlarım bölümünden tekrar çöz.')}</p></div>`).join('')}`:'<p>Bu denemede eksik konun görünmüyor. Harika!</p>'}
+  ${strong.length?`<h4>İyi olduğun konular</h4><div class="chips">${strong.map(x=>`<span>✓ ${esc(x.k)}</span>`).join('')}</div>`:''}
+  ${wrongIds.length?`<div class="nav"><button class="btn pri" id="retry">Bu sınavın yanlış ve boşlarını çöz (${wrongIds.length})</button></div>`:''}</section>`;
 }
 
 /* --- sonuç --- */
@@ -1692,9 +1800,10 @@ function renderRes(){
   let h=`<section class="score"><div class="wrap">
   <svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="${pass?'#fff':'#ff8a84'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}" transform="rotate(-90 60 60)"/><text x="60" y="70" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="34" fill="#fff">${r.score}</text></svg>
   <div><h2>${S.past?(exam?'Geçmiş deneme':'Geçmiş çalışma'):exam?(pass?'Tebrikler, geçtin':'Bu sefer olmadı'):'Çalışma tamamlandı'}</h2>
-  <p>${S.when?esc(when({t:S.when}))+(S.dur?' · '+Math.max(1,Math.round(S.dur/60))+' dakika':'')+'<br>':''}${n} sorudan ${r.ok} doğru, ${n-r.ok} yanlış/boş.${exam?(pass?' Baraj 70, sen '+r.score+' aldın.':' Geçmek için en az 35 doğru gerekiyor; '+(35-r.ok)+' doğru eksik.'):''}</p></div>
+  <p>${S.when?esc(when({t:S.when}))+(S.dur?' · '+Math.max(1,Math.round(S.dur/60))+' dakika':'')+'<br>':''}${n} sorudan ${r.ok} doğru, ${n-r.ok-Object.keys(S.items).filter(j=>S.ans[j]==null).length} yanlış, ${Object.keys(S.items).filter(j=>S.ans[j]==null).length} boş.${exam?(pass?' Baraj 70, sen '+r.score+' aldın.':' Geçmek için en az 35 doğru gerekiyor; '+(35-r.ok)+' doğru eksik.'):''}</p></div>
   </div></section>
   <div class="wrap"><div class="rows">${Object.keys(D).filter(d=>r.by[d]).map(d=>{const[o,t]=r.by[d];return `<div><span>${D[d]}</span><i><u style="width:${o/t*100}%"></u></i><b>${o}/${t}</b></div>`}).join('')}</div>
+  ${exam?summaryHTML():''}
   <div class="nav" style="margin-top:0"><button class="btn pri" id="again">${exam?'Yeni deneme':'Tekrar çalış'}</button><button class="btn" id="home2">Ana sayfa</button></div>
   <h3 style="font-size:26px;margin:28px 0 4px">Cevap anahtarı</h3>
   <div class="flt"><button data-f="all" class="${S.filter==='all'?'on':''}">Tümü</button><button data-f="bad" class="${S.filter==='bad'?'on':''}">Yanlış ve boşlar</button></div>`;
@@ -1716,17 +1825,18 @@ function runTimer(){
   clearInterval(tick);const tm=$('tm');
   if(S.view==='quiz'&&S.mode==='exam'){
     tm.hidden=false;
-    const up=()=>{const l=S.end-Date.now();tm.textContent=fmt(l);tm.classList.toggle('low',l<5*60000);if(l<=0){clearInterval(tick);finish()}};
+    const up=()=>{const l=S.end-Date.now();tm.textContent=fmt(l);tm.classList.toggle('low',l<5*60000);if(l<=0){clearInterval(tick);S.timeout=true;S.confirm=false;finish()}};
     up();tick=setInterval(up,1000);
   }else tm.hidden=true;
 }
 
 function render(){
+  document.body.classList.toggle('inq',S.view==='quiz');
   $('home').hidden=S.view!=='home';$('progv').hidden=S.view!=='prog';$('quiz').hidden=S.view!=='quiz';$('res').hidden=S.view!=='res';
   $('hb').hidden=S.view==='home';
-  $('sub').textContent=S.view==='quiz'?(S.mode==='exam'?'Deneme sınavı':(S.lesson==='W'?'Yanlışlarım':D[S.lesson])+' · çalışma modu'):S.view==='prog'?'Gelişimim':'50 soru · 45 dakika · geçme notu 70';
+  $('sub').textContent=S.view==='quiz'?(S.mode==='exam'?'Deneme sınavı':(S.lesson==='W'?'Yanlışlarım':S.lesson==='X'?'Sınav tekrarı':D[S.lesson])+' · çalışma modu'):S.view==='prog'?'Gelişimim':'50 soru · 45 dakika · geçme notu 70';
   if(S.view==='home'||S.view==='prog')renderHome();
-  if(S.view==='quiz')renderQuiz();
+  if(S.view==='quiz'){renderQuiz();document.documentElement.style.setProperty('--hh',(document.querySelector('header').offsetHeight+8)+'px')}
   if(S.view==='res')renderRes();
   runTimer();
 }
@@ -1754,8 +1864,8 @@ $('lessons').addEventListener('click',e=>{const b=e.target.closest('[data-l]');i
 $('qbox').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.p!=null){if(S.ans[S.idx]!=null)return;S.ans[S.idx]=+t.dataset.p;render();return}
-  if(t.dataset.j!=null){S.idx=+t.dataset.j;render();window.scrollTo(0,0);return}
   const id=t.id;
+  if(id==='toblank'||id==='toblank2'||id==='cBlank'){const j=nextBlank();S.confirm=false;if(j>=0)S.idx=j;render();window.scrollTo(0,0);return}
   if(id==='replay'){const c=$('scn');if(c)c.innerHTML=scene(Q[S.items[S.idx].i].an);return}
   if(id==='prev'&&S.idx>0){S.idx--;render();window.scrollTo(0,0)}
   else if(id==='next'){S.idx++;render();window.scrollTo(0,0)}
@@ -1768,6 +1878,7 @@ $('res').addEventListener('click',e=>{
   if(t.dataset.f){S.filter=t.dataset.f;render();return}
   if(t.id==='again'){S.mode==='exam'?startExam():startLesson(S.lesson);window.scrollTo(0,0)}
   if(t.id==='home2'){goHome();window.scrollTo(0,0)}
+  if(t.id==='retry'&&S.retry&&S.retry.length){startLesson('X',S.retry);window.scrollTo(0,0)}
 });
 document.addEventListener('keydown',e=>{
   if(S.view!=='quiz'||S.confirm)return;
